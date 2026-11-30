@@ -22,4 +22,4 @@ lean_lib Fourfrontiers where
   globs := #[.one `Fourfrontiers, .one `FrontiersArchitecture, .submodules `Fourfrontiers]
 
 require mathlib from git
-  "https://github.com/leanprover-community/mathlib4.git" @ "v4.22.0"
+  "https://github.com/leanprover-community/mathlib4.git" @ "v4.36.0"
