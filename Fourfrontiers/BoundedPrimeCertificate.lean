@@ -8,6 +8,7 @@ import Mathlib.Data.Nat.Prime.Basic
 import Mathlib.Data.Nat.Sqrt
 import Mathlib.Tactic.IntervalCases
 import Mathlib.Tactic.NormNum
+import Mathlib.Tactic.NormNum.Prime
 import Mathlib.Tactic.Ring
 
 /-!
@@ -39,10 +40,22 @@ lemma not_dps_zero : ¬ IsDistinctPrimeSquare 0 := by
   · exact hs.ne_zero h
 
 lemma two_dvd_of_odd_mod {a b : ℕ} (ha : a % 2 = 1) (h : 2 ∣ a * b) : 2 ∣ b :=
-  (Nat.Prime.dvd_mul Nat.prime_two |>.mp h).resolve_left (by
-    intro ha2
+  (Nat.Prime.dvd_mul Nat.prime_two |>.mp h).resolve_left (fun ha2 => by
     have : a % 2 = 0 := Nat.dvd_iff_mod_eq_zero.mp ha2
     omega)
+
+lemma odd_pow_two_mod_two {r : ℕ} (h : r % 2 = 1) : r ^ 2 % 2 = 1 := by
+  rw [Nat.pow_mod, h]
+  decide
+
+lemma odd_sq_mul_two_mod_four {r k : ℕ} (hk : r = 2 * k + 1) :
+    (r ^ 2 * 2) % 4 = 2 := by
+  have hex : r ^ 2 = 4 * (k * (k + 1)) + 1 := by
+    rw [hk]; ring
+  have hmul : r ^ 2 * 2 = 4 * (2 * (k * (k + 1))) + 2 := by
+    rw [hex]; ring
+  rw [hmul, Nat.add_mod, Nat.mul_mod]
+  decide
 
 /-- If `8 ∣ n`, then `n` is not of the form `r² * s` for distinct primes `r, s`. -/
 lemma not_dps_eight {n : ℕ} (h8 : 8 ∣ n) : ¬ IsDistinctPrimeSquare n := by
@@ -56,42 +69,47 @@ lemma not_dps_eight {n : ℕ} (h8 : 8 ∣ n) : ¬ IsDistinctPrimeSquare n := by
         have h' : 4 * (2 * t) = 4 * s := by
           calc 4 * (2 * t) = 8 * t := by ring
             _ = 4 * s := ht.symm
-        exact (Nat.mul_left_cancel (by decide : 4 ≠ 0) h').symm
+        exact (Nat.mul_left_cancel (by decide : 0 < 4) h').symm
       exact ⟨t, this⟩
     have hs2 : s = 2 := (Nat.prime_dvd_prime_iff_eq Nat.prime_two hs).mp h2s |>.symm
     exact hne hs2.symm
   · rcases hodd with ⟨k, hk⟩
     have h2s : 2 ∣ s := by
       have h2n : 2 ∣ r ^ 2 * s := dvd_trans (by decide : 2 ∣ 8) h8'
-      have hr2odd : r ^ 2 % 2 = 1 := by
-        rw [hk, add_sq]
-        omega
+      have hr2odd : r ^ 2 % 2 = 1 :=
+        odd_pow_two_mod_two (by rw [hk]; decide)
       exact two_dvd_of_odd_mod hr2odd h2n
     have hs2 : s = 2 := (Nat.prime_dvd_prime_iff_eq Nat.prime_two hs).mp h2s |>.symm
     subst hs2
     have hnot : ¬ 4 ∣ r ^ 2 * 2 := by
       intro h4
-      have hmod : (r ^ 2 * 2) % 4 = 0 := Nat.dvd_iff_mod_eq_zero.mp h4
-      have : (r ^ 2 * 2) % 4 = 2 := by
-        rw [hk, add_sq]
-        omega
+      have hmod0 : (r ^ 2 * 2) % 4 = 0 := Nat.dvd_iff_mod_eq_zero.mp h4
+      have hmod2 : (r ^ 2 * 2) % 4 = 2 := odd_sq_mul_two_mod_four hk
       omega
     exact hnot (dvd_trans (by decide : 4 ∣ 8) h8')
+
+lemma not_self_sqrt {k t : ℕ} (hlo : t ^ 2 < k) (hhi : k < (t + 1) ^ 2) :
+    Nat.sqrt k ^ 2 ≠ k := by
+  have : Nat.sqrt k = t := (Nat.eq_sqrt').2 ⟨Nat.le_of_lt hlo, hhi⟩
+  rw [this]
+  exact ne_of_lt hlo
 
 lemma not_sq_mul_two {n k : ℕ} (hk : n = 2 * k) (hs : Nat.sqrt k ^ 2 ≠ k) :
     ∀ r, ¬ (Nat.Prime r ∧ r ^ 2 * 2 = n) := by
   rintro r ⟨-, hprod⟩
   have : r ^ 2 = k := by
-    have hmul : 2 * r ^ 2 = 2 * k := by
-      rw [← hk, Nat.mul_comm (r ^ 2), hprod]
-    exact Nat.mul_left_cancel (Nat.succ_ne_zero 1) hmul
+    apply Nat.mul_left_cancel (by decide : 0 < 2)
+    calc 2 * r ^ 2
+        = r ^ 2 * 2 := Nat.mul_comm _ _
+      _ = n := hprod
+      _ = 2 * k := hk
   exact hs (by rw [← this, Nat.sqrt_eq'])
 
 /-- If `v₂(n) = 1` and `n / 2` is not a square, then `n` is not `r² * s` for distinct primes. -/
 lemma not_dps_v2_one {n : ℕ} (h2 : 2 ∣ n) (h4 : ¬ 4 ∣ n)
     (hnot : ∀ r, ¬ (Nat.Prime r ∧ r ^ 2 * 2 = n)) :
     ¬ IsDistinctPrimeSquare n := by
-  rintro ⟨r, s, hr, hs, hne, hprod⟩
+  rintro ⟨r, s, hr, hs, -, hprod⟩
   rcases hr.eq_two_or_odd' with rfl | hodd
   · exact h4 (by
       rw [← hprod, pow_two]
@@ -100,22 +118,21 @@ lemma not_dps_v2_one {n : ℕ} (h2 : 2 ∣ n) (h4 : ¬ 4 ∣ n)
       have h2n : 2 ∣ r ^ 2 * s := by
         rw [hprod]; exact h2
       rcases hodd with ⟨k, hk⟩
-      have hr2odd : r ^ 2 % 2 = 1 := by
-        rw [hk, add_sq]
-        omega
+      have hr2odd : r ^ 2 % 2 = 1 :=
+        odd_pow_two_mod_two (by rw [hk]; decide)
       exact two_dvd_of_odd_mod hr2odd h2n
     have hs2 : s = 2 := (Nat.prime_dvd_prime_iff_eq Nat.prime_two hs).mp h2s |>.symm
-    exact hnot r ⟨hr, by rw [← hs2]; exact hprod⟩
+    exact hnot r ⟨hr, hs2 ▸ hprod⟩
 
 /-- If `n = 4 * m` with `m` odd and composite, then `n` is not `r² * s` for distinct primes. -/
 lemma not_dps_v2_two {m : ℕ} (hodd : m % 2 = 1) (hnp : ¬ Nat.Prime m) :
     ¬ IsDistinctPrimeSquare (4 * m) := by
-  rintro ⟨r, s, hr, hs, hne, hprod⟩
+  rintro ⟨r, s, hr, hs, -, hprod⟩
   rcases hr.eq_two_or_odd' with rfl | hodd_r
   · have : s = m := by
       have h' : 4 * s = 4 * m := by
         simpa [pow_two] using hprod
-      exact Nat.mul_left_cancel (by decide : 4 ≠ 0) h'
+      exact Nat.mul_left_cancel (by decide : 0 < 4) h'
     exact hnp (this ▸ hs)
   · rcases hodd_r with ⟨k, hk⟩
     have h4s : 4 ∣ s := by
@@ -128,7 +145,7 @@ lemma not_dps_v2_two {m : ℕ} (hodd : m % 2 = 1) (hnp : ¬ Nat.Prime m) :
         rw [hr2]; ring
       have : 4 ∣ 4 * (k * (k + 1) * s) + s := by
         rw [← hsplit]; exact h4n
-      exact (Nat.dvd_add_iff_right (dvd_mul_right 4 _)).mp this
+      exact (Nat.dvd_add_iff_right (dvd_mul_right 4 (k * (k + 1) * s))).mp this
     have h2s : 2 ∣ s := dvd_trans (by decide : 2 ∣ 4) h4s
     have hs2 : s = 2 := (Nat.prime_dvd_prime_iff_eq Nat.prime_two hs).mp h2s |>.symm
     subst hs2
@@ -148,19 +165,21 @@ lemma iff_not_p2_exception {p : ℕ}
     (p = 17 ∨ p = 89) ↔ ¬ P2 p :=
   ⟨fun _ => hP, fun _ => heq⟩
 
+lemma prime_1153 : Nat.Prime 1153 := by norm_num
+
+lemma prime_174259 : Nat.Prime 174259 := by norm_num
+
 lemma not_p2_17 : ¬ P2 17 := by
   intro h
   apply h
-  refine ⟨2, 1153, Nat.prime_two, ?_, ?_, ?_⟩
-  · norm_num
+  refine ⟨2, 1153, Nat.prime_two, prime_1153, ?_, ?_⟩
   · decide
   · norm_num [fCubic]
 
 lemma not_p2_89 : ¬ P2 89 := by
   intro h
   apply h
-  refine ⟨2, 174259, Nat.prime_two, ?_, ?_, ?_⟩
-  · norm_num
+  refine ⟨2, 174259, Nat.prime_two, prime_174259, ?_, ?_⟩
   · decide
   · norm_num [fCubic]
 
@@ -198,109 +217,137 @@ lemma p2_3 : P2 3 := by
   intro h
   rw [hn] at h
   exact not_dps_v2_one (by decide : 2 ∣ 6) (by decide : ¬ 4 ∣ 6)
-    (not_sq_mul_two (n := 6) (k := 3) rfl (by decide : Nat.sqrt 3 ^ 2 ≠ 3)) h
+    (not_sq_mul_two (n := 6) (k := 3) rfl
+      (not_self_sqrt (t := 1) (by decide) (by decide))) h
 
 lemma p2_7 : P2 7 := by
   have hn : fCubic 7 = 282 := by norm_num [fCubic]
   intro h
   rw [hn] at h
   exact not_dps_v2_one (by decide : 2 ∣ 282) (by decide : ¬ 4 ∣ 282)
-    (not_sq_mul_two (n := 282) (k := 141) rfl (by decide : Nat.sqrt 141 ^ 2 ≠ 141)) h
+    (not_sq_mul_two (n := 282) (k := 141) rfl
+      (not_self_sqrt (t := 11) (by decide) (by decide))) h
 
 lemma p2_11 : P2 11 := by
   have hn : fCubic 11 = 1198 := by norm_num [fCubic]
   intro h
   rw [hn] at h
   exact not_dps_v2_one (by decide : 2 ∣ 1198) (by decide : ¬ 4 ∣ 1198)
-    (not_sq_mul_two (n := 1198) (k := 599) rfl (by decide : Nat.sqrt 599 ^ 2 ≠ 599)) h
+    (not_sq_mul_two (n := 1198) (k := 599) rfl
+      (not_self_sqrt (t := 24) (by decide) (by decide))) h
 
 lemma p2_19 : P2 19 := by
   have hn : fCubic 19 = 6486 := by norm_num [fCubic]
   intro h
   rw [hn] at h
   exact not_dps_v2_one (by decide : 2 ∣ 6486) (by decide : ¬ 4 ∣ 6486)
-    (not_sq_mul_two (n := 6486) (k := 3243) rfl (by decide : Nat.sqrt 3243 ^ 2 ≠ 3243)) h
+    (not_sq_mul_two (n := 6486) (k := 3243) rfl
+      (not_self_sqrt (t := 56) (by decide) (by decide))) h
 
 lemma p2_23 : P2 23 := by
   have hn : fCubic 23 = 11626 := by norm_num [fCubic]
   intro h
   rw [hn] at h
   exact not_dps_v2_one (by decide : 2 ∣ 11626) (by decide : ¬ 4 ∣ 11626)
-    (not_sq_mul_two (n := 11626) (k := 5813) rfl (by decide : Nat.sqrt 5813 ^ 2 ≠ 5813)) h
+    (not_sq_mul_two (n := 11626) (k := 5813) rfl
+      (not_self_sqrt (t := 76) (by decide) (by decide))) h
 
 lemma p2_31 : P2 31 := by
   have hn : fCubic 31 = 28818 := by norm_num [fCubic]
   intro h
   rw [hn] at h
   exact not_dps_v2_one (by decide : 2 ∣ 28818) (by decide : ¬ 4 ∣ 28818)
-    (not_sq_mul_two (n := 28818) (k := 14409) rfl (by decide : Nat.sqrt 14409 ^ 2 ≠ 14409)) h
+    (not_sq_mul_two (n := 28818) (k := 14409) rfl
+      (not_self_sqrt (t := 120) (by decide) (by decide))) h
 
 lemma p2_43 : P2 43 := by
   have hn : fCubic 43 = 77646 := by norm_num [fCubic]
   intro h
   rw [hn] at h
   exact not_dps_v2_one (by decide : 2 ∣ 77646) (by decide : ¬ 4 ∣ 77646)
-    (not_sq_mul_two (n := 77646) (k := 38823) rfl (by decide : Nat.sqrt 38823 ^ 2 ≠ 38823)) h
+    (not_sq_mul_two (n := 77646) (k := 38823) rfl
+      (not_self_sqrt (t := 197) (by decide) (by decide))) h
 
 lemma p2_47 : P2 47 := by
   have hn : fCubic 47 = 101602 := by norm_num [fCubic]
   intro h
   rw [hn] at h
   exact not_dps_v2_one (by decide : 2 ∣ 101602) (by decide : ¬ 4 ∣ 101602)
-    (not_sq_mul_two (n := 101602) (k := 50801) rfl (by decide : Nat.sqrt 50801 ^ 2 ≠ 50801)) h
+    (not_sq_mul_two (n := 101602) (k := 50801) rfl
+      (not_self_sqrt (t := 225) (by decide) (by decide))) h
 
 lemma p2_59 : P2 59 := by
   have hn : fCubic 59 = 201886 := by norm_num [fCubic]
   intro h
   rw [hn] at h
   exact not_dps_v2_one (by decide : 2 ∣ 201886) (by decide : ¬ 4 ∣ 201886)
-    (not_sq_mul_two (n := 201886) (k := 100943) rfl (by decide : Nat.sqrt 100943 ^ 2 ≠ 100943)) h
+    (not_sq_mul_two (n := 201886) (k := 100943) rfl
+      (not_self_sqrt (t := 317) (by decide) (by decide))) h
 
 lemma p2_67 : P2 67 := by
   have hn : fCubic 67 = 296262 := by norm_num [fCubic]
   intro h
   rw [hn] at h
   exact not_dps_v2_one (by decide : 2 ∣ 296262) (by decide : ¬ 4 ∣ 296262)
-    (not_sq_mul_two (n := 296262) (k := 148131) rfl (by decide : Nat.sqrt 148131 ^ 2 ≠ 148131)) h
+    (not_sq_mul_two (n := 296262) (k := 148131) rfl
+      (not_self_sqrt (t := 384) (by decide) (by decide))) h
 
 lemma p2_71 : P2 71 := by
   have hn : fCubic 71 = 352858 := by norm_num [fCubic]
   intro h
   rw [hn] at h
   exact not_dps_v2_one (by decide : 2 ∣ 352858) (by decide : ¬ 4 ∣ 352858)
-    (not_sq_mul_two (n := 352858) (k := 176429) rfl (by decide : Nat.sqrt 176429 ^ 2 ≠ 176429)) h
+    (not_sq_mul_two (n := 352858) (k := 176429) rfl
+      (not_self_sqrt (t := 420) (by decide) (by decide))) h
 
 lemma p2_79 : P2 79 := by
   have hn : fCubic 79 = 486786 := by norm_num [fCubic]
   intro h
   rw [hn] at h
   exact not_dps_v2_one (by decide : 2 ∣ 486786) (by decide : ¬ 4 ∣ 486786)
-    (not_sq_mul_two (n := 486786) (k := 243393) rfl (by decide : Nat.sqrt 243393 ^ 2 ≠ 243393)) h
+    (not_sq_mul_two (n := 486786) (k := 243393) rfl
+      (not_self_sqrt (t := 493) (by decide) (by decide))) h
 
 lemma p2_83 : P2 83 := by
   have hn : fCubic 83 = 564886 := by norm_num [fCubic]
   intro h
   rw [hn] at h
   exact not_dps_v2_one (by decide : 2 ∣ 564886) (by decide : ¬ 4 ∣ 564886)
-    (not_sq_mul_two (n := 564886) (k := 282443) rfl (by decide : Nat.sqrt 282443 ^ 2 ≠ 282443)) h
+    (not_sq_mul_two (n := 564886) (k := 282443) rfl
+      (not_self_sqrt (t := 531) (by decide) (by decide))) h
+
+lemma not_prime_16807 : ¬ Nat.Prime 16807 := by
+  have hmul : 16807 = 7 * 2401 := by decide
+  rw [hmul]
+  exact Nat.not_prime_mul (by decide : 1 < 7) (by decide : 1 < 2401)
 
 lemma p2_41 : P2 41 := by
   have hn : fCubic 41 = 4 * 16807 := by norm_num [fCubic]
   intro h
   rw [hn] at h
-  exact not_dps_v2_two (by decide : 16807 % 2 = 1) (by norm_num : ¬ Nat.Prime 16807) h
+  exact not_dps_v2_two (by decide : 16807 % 2 = 1) not_prime_16807 h
+
+lemma not_prime_95919 : ¬ Nat.Prime 95919 := by
+  have hmul : 95919 = 3 * 31973 := by decide
+  rw [hmul]
+  exact Nat.not_prime_mul (by decide : 1 < 3) (by decide : 1 < 31973)
 
 lemma p2_73 : P2 73 := by
   have hn : fCubic 73 = 4 * 95919 := by norm_num [fCubic]
   intro h
   rw [hn] at h
-  exact not_dps_v2_two (by decide : 95919 % 2 = 1) (by norm_num : ¬ Nat.Prime 95919) h
+  exact not_dps_v2_two (by decide : 95919 % 2 = 1) not_prime_95919 h
+
+lemma not_prime_225813 : ¬ Nat.Prime 225813 := by
+  have hmul : 225813 = 3 * 75271 := by decide
+  rw [hmul]
+  exact Nat.not_prime_mul (by decide : 1 < 3) (by decide : 1 < 75271)
 
 lemma p2_97 : P2 97 := by
   have hn : fCubic 97 = 4 * 225813 := by norm_num [fCubic]
   intro h
   rw [hn] at h
-  exact not_dps_v2_two (by decide : 225813 % 2 = 1) (by norm_num : ¬ Nat.Prime 225813) h
+  exact not_dps_v2_two (by decide : 225813 % 2 = 1) not_prime_225813 h
 
 /-- Among primes `p < 100`, `P2` fails exactly at `p = 17` and `p = 89` and holds
     at every other such prime; `P3` holds at every prime `p < 100`. -/
@@ -309,7 +356,9 @@ theorem cert_below_100 :
       Nat.Prime 17 ∧ Nat.Prime 89 := by
   refine ⟨?_, by decide, by decide⟩
   intro p hpB hpPrime
-  rcases primes_lt_100 hpB hpPrime with
+  have hmem := primes_lt_100 hpB hpPrime
+  simp only [List.mem_cons, List.mem_singleton] at hmem
+  rcases hmem with
     rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
     | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
   · -- p = 2
