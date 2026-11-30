@@ -5,6 +5,7 @@ Authors: Benjamin Stanley Frohman
 -/
 
 import Mathlib.Algebra.Polynomial.Basic
+import Mathlib.Algebra.Polynomial.Coeff
 import Mathlib.Tactic.NormNum
 import Mathlib.Tactic.Ring
 

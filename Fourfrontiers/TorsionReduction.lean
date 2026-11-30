@@ -5,7 +5,7 @@ Authors: Benjamin Stanley Frohman
 -/
 
 import Mathlib.Data.ZMod.Basic
-import Mathlib.Tactic.NormNum
+import Mathlib.Tactic.NormNum.Prime
 
 /-!
 # Fourfrontiers.TorsionReduction
