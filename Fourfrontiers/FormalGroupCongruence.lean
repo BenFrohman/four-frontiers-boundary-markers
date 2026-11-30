@@ -22,6 +22,10 @@ def tCoord (x y : ℚ) : ℚ := -x / y
 /-- The formal parameter w = -1/y. -/
 def wCoord (y : ℚ) : ℚ := -1 / y
 
+/-- `InPadicIdeal p s q` says `q` lies in `p ^ s ℤ_(p)`: either `q = 0` or `v_p(q) ≥ s`. -/
+def InPadicIdeal (p s : ℕ) (q : ℚ) : Prop :=
+  q = 0 ∨ (s : ℤ) ≤ padicValRat p q
+
 /-- Explicit algebraic hypothesis for the formal group congruence on the concrete model.
     Full proof of the rational addition law in (t, w)-coordinates remains open. -/
 structure FormalGroupCongruenceHypothesis (p : ℕ) [Fact p.Prime] where
