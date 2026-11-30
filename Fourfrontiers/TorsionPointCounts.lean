@@ -27,7 +27,7 @@ def affinePoints (p : Nat) [NeZero p] : List (Fin p × Fin p) :=
 def projectivePointCount (p : Nat) [NeZero p] : Nat :=
   (affinePoints p).length + 1
 
-theorem card_E_F7 : projectivePointCount 7 = 7 := by
+theorem card_E_F7 : projectivePointCount 7 = 10 := by
   decide
 
 theorem card_E_F13 : projectivePointCount 13 = 19 := by

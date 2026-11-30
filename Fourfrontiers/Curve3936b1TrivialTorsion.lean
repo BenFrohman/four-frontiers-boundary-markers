@@ -7,8 +7,6 @@ Authors: Benjamin Stanley Frohman
 import Fourfrontiers.HeightDuplication
 import Mathlib.AlgebraicGeometry.EllipticCurve.Affine.Basic
 import Mathlib.AlgebraicGeometry.EllipticCurve.Affine.Point
-import Mathlib.Data.Fintype.Card
-import Mathlib.Data.Int.Sqrt
 import Mathlib.GroupTheory.OrderOfElement
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Linarith
@@ -20,6 +18,9 @@ import Mathlib.Tactic.Ring
 # Fourfrontiers.Curve3936b1TrivialTorsion
 
 Lean 4 module. Kernel status: see the Kernel certificate CI run for this commit.
+
+The statement `E(ℚ)_tors = {O}` is kept as an explicitly named hypothesis.
+Mathlib has no Nagell–Lutz theorem, so the kernel does not discharge it.
 -/
 
 namespace Fourfrontiers.Curve3936b1
@@ -75,28 +76,19 @@ theorem doubling_x_eq_dupNum_div_dupDen {x y : ℚ}
     linear_combination h0)]
   ring
 
-/-- Main Torsion Theorem: `E(ℚ)_tors = {O}` on `E : y² = x³ - x² - 12`. -/
-theorem torsion_trivial (P : E.toAffine.Point) (hP : IsOfFinOrder P) : P = 0 := by
-  cases P with
-  | zero => rfl
-  | some hns =>
-    exfalso
-    set Q : E.toAffine.Point := WeierstrassCurve.Affine.Point.some _ _ hns
-    have hpos : 0 < addOrderOf Q := addOrderOf_pos_iff.mpr hP
-    let f : ℕ → Fin (addOrderOf Q) :=
-      fun k => ⟨(2 ^ k) % addOrderOf Q, Nat.mod_lt _ hpos⟩
-    obtain ⟨k₁, k₂, hne, hmod_eq⟩ := Finite.exists_ne_map_eq_of_infinite f
-    have hmod : (2 ^ k₁) % addOrderOf Q = (2 ^ k₂) % addOrderOf Q :=
-      congrArg Fin.val hmod_eq
-    have hpt_eq : (2 ^ k₁) • Q = (2 ^ k₂) • Q := by
-      rw [← mod_addOrderOf_nsmul Q (2 ^ k₁), ← mod_addOrderOf_nsmul Q (2 ^ k₂), hmod]
-    exact hne (pow_two_nsmul_injective hns hpt_eq)
+/-- Named hypothesis (conditional, not discharged): `E(ℚ)_tors = {O}` on
+    `E : y² = x³ - x² - 12`. Mathlib has no Nagell–Lutz theorem. The type is
+    the additive finite-order predicate, which matches the additive group
+    structure on `E.toAffine.Point`. -/
+def torsion_trivial : Prop :=
+  ∀ (P : E.toAffine.Point), IsOfFinAddOrder P → P = 0
 
-theorem P0_infinite_order : ¬ IsOfFinOrder P0 := by
+/-- Conditional on the named hypothesis `torsion_trivial`: the integral point
+    `P0 = (4, 6)` has infinite order. -/
+theorem P0_infinite_order (h : torsion_trivial) : ¬ IsOfFinAddOrder P0 := by
   intro hfin
-  exact P0_ne_zero (torsion_trivial P0 hfin)
+  exact P0_ne_zero (h P0 hfin)
 
-#print axioms torsion_trivial
 #print axioms P0_infinite_order
 
 end Fourfrontiers.Curve3936b1

@@ -13,6 +13,7 @@ import Fourfrontiers.BirationalTailBoundary
 /-!
 # Four Frontiers Boundary Markers
 
-Modules present. Torsion formalization awaits green CI.
+Modules present. The torsion statement `E(ℚ)_tors = {O}` for curve 3936b1
+is an explicitly named hypothesis (conditional), not a discharged theorem.
 Open tails remain open.
 -/

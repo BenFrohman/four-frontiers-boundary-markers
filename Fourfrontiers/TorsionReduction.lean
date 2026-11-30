@@ -15,11 +15,10 @@ Lean 4 module. Kernel status: see the Kernel certificate CI run for this commit.
 
 namespace TorsionReduction
 
-/-- Affine point count on y² = x³ - x² - 12 over F_p. -/
+/-- Affine point count on y² = x³ - x² - 12 over F_p: number of pairs (x, y). -/
 def affineCount (p : ℕ) [Fact p.Prime] : ℕ :=
-  ((Finset.univ : Finset (ZMod p)).filter (fun x =>
-    let rhs := x ^ 3 - x ^ 2 - 12
-    ((Finset.univ : Finset (ZMod p)).filter (fun y => y ^ 2 = rhs)).card > 0)).card
+  ((Finset.univ : Finset (ZMod p × ZMod p)).filter
+    fun pt => pt.2 ^ 2 = pt.1 ^ 3 - pt.1 ^ 2 - 12).card
 
 /-- Total points including O. -/
 def totalCount (p : ℕ) [Fact p.Prime] : ℕ := affineCount p + 1
