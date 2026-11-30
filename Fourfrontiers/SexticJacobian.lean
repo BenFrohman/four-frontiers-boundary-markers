@@ -6,6 +6,7 @@ Authors: Benjamin Stanley Frohman
 
 import Mathlib.Algebra.Polynomial.Basic
 import Mathlib.Tactic.NormNum
+import Mathlib.Tactic.Ring
 
 /-!
 # Fourfrontiers.SexticJacobian
