@@ -17,9 +17,9 @@ namespace TorsionReduction
 
 /-- Affine point count on y² = x³ - x² - 12 over F_p. -/
 def affineCount (p : ℕ) [Fact p.Prime] : ℕ :=
-  (Finset.univ : Finset (ZMod p)).filter (fun x =>
+  ((Finset.univ : Finset (ZMod p)).filter (fun x =>
     let rhs := x ^ 3 - x ^ 2 - 12
-    ((Finset.univ : Finset (ZMod p)).filter (fun y => y ^ 2 = rhs)).card > 0).card
+    ((Finset.univ : Finset (ZMod p)).filter (fun y => y ^ 2 = rhs)).card > 0)).card
 
 /-- Total points including O. -/
 def totalCount (p : ℕ) [Fact p.Prime] : ℕ := affineCount p + 1
