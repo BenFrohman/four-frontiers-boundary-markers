@@ -71,7 +71,7 @@ theorem bounded_certificate_of_check {B : ℕ} (h : checkAllPrimesBelow B = true
     exact hstep.1
 
 theorem cert_below_100 : BoundedPrimeCertificate P2 P3 100 :=
-  bounded_certificate_of_check (by decide +kernel)
+  bounded_certificate_of_check (by decide)
 
 #print axioms cert_below_100
 
