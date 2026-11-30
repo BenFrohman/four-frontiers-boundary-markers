@@ -1,16 +1,41 @@
 # four-frontiers-boundary-markers
 
-Lean 4 formalization of machine-checkable boundary markers for four research frontiers: sextic Jacobian Hodge numbers, quintic mirror instantons, incidence dimension for Clemens, and height bounds for curve 3936b1.
+[![Kernel certificate](https://github.com/BenFrohman/four-frontiers-boundary-markers/actions/workflows/kernel-certificate.yml/badge.svg?branch=main)](https://github.com/BenFrohman/four-frontiers-boundary-markers/actions/workflows/kernel-certificate.yml) [![Lean header](https://github.com/BenFrohman/four-frontiers-boundary-markers/actions/workflows/lean-header.yml/badge.svg?branch=main)](https://github.com/BenFrohman/four-frontiers-boundary-markers/actions/workflows/lean-header.yml) [![License: Apache-2.0](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](LICENSE) [![ORCID](https://img.shields.io/badge/ORCID-0009--0006--7068--3718-brightgreen.svg)](https://orcid.org/0009-0006-7068-3718)
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24546175.svg)](https://doi.org/10.5281/zenodo.24546175)
 
-**Author**: Benjamin Stanley Frohman  
-**ORCID**: [0009-0006-7068-3718](https://orcid.org/0009-0006-7068-3718)  
-**DOI**: [10.5281/zenodo.24546175](https://doi.org/10.5281/zenodo.24546175)  
-**License**: Apache-2.0  
-**Copyright**: (c) 2026 Benjamin Stanley Frohman
+Lean 4 formalization of machine-checkable boundary markers for four research frontiers: sextic Jacobian Hodge numbers, quintic mirror instantons, incidence dimension for Clemens, and height bounds for the curve 3936b1.
 
-## Paper
-A Machine-Checked Frontier Reduction and Cohomological Rigidity Equivalence for Clemens' Conjecture.  
-The formalization certifies the Frontier Reduction Theorem and the 5-Way Internal Rigidity Equivalence. The Birational Tail Condition and the torsion statement for curve 3936b1 remain open pending green CI.
+**Scope:** these are boundary markers, not solutions. The Birational Tail Condition (Clemens, $d \ge 12$) and the torsion statement for the curve 3936b1 stay open until the Kernel certificate run for the exact commit is green; see `docs/STATUS.md` and `FrontiersArchitecture.lean`.
 
-## Status
-See `docs/STATUS.md` and `FrontiersArchitecture.lean`.
+**CI note (Nov 30, 2026):** the earlier `lean.yml` ran `lake build || true`, so its green badge did not mean the build passed. It is kept in `historical/workflows/lean.yml`. Only the Kernel certificate badge above reflects a real build.
+
+Modules: `FrontiersArchitecture.lean`, `Fourfrontiers.lean`, and every file under `Fourfrontiers/` (all built by `lake build`).
+
+## Zenodo
+
+- *A Machine-Checked Frontier Reduction and Cohomological Rigidity Equivalence for Clemens' Conjecture*: [10.5281/zenodo.24546175](https://doi.org/10.5281/zenodo.24546175)
+- *Machine-Checkable Boundary Markers and Lean Formalizations of Period Conjectures*: [10.5281/zenodo.24575815](https://doi.org/10.5281/zenodo.24575815) (shared with [grothendieck-period-conjectures](https://github.com/BenFrohman/grothendieck-period-conjectures))
+
+## How to reproduce
+
+One command, from a clone (needs [elan](https://github.com/leanprover/elan); it installs `leanprover/lean4:v4.22.0` from `lean-toolchain`):
+
+```bash
+lake exe cache get && lake build
+```
+
+The dependency lock file is `lake-manifest.json`. It was produced by Lake itself in the **Lake manifest** CI workflow, not written by hand.
+
+## What CI checks
+
+- **Kernel certificate** (`.github/workflows/kernel-certificate.yml`): installs the pinned toolchain with elan, records the toolchain and the sha256 of `lake-manifest.json`, runs `lake build`, scans every tracked `.lean` file and the full build log for `sorry`/`admit`/`native_decide`/`axiom` (no skip lists), runs `#print axioms` (`collectAxioms`) on every theorem, and replays every module through Lean's external kernel checker. The raw logs are uploaded as the `kernel-certificate` artifact of each run. Only that official CI artifact counts as a certificate.
+- **Lean header** (`.github/workflows/lean-header.yml`): every Lean file starts with the copyright block (`scripts/lean_header.py --check .`).
+- **Lake manifest** (`.github/workflows/lake-manifest.yml`): regenerates the lock file with `lake update` when the lakefile or toolchain changes.
+
+Accepted axioms: `propext`, `Classical.choice`, `Quot.sound` only.
+
+## License and citation
+
+Lean code: Apache License 2.0 ([LICENSE](LICENSE), [NOTICE](NOTICE)). Papers: CC BY 4.0.
+
+Copyright (c) 2026 Benjamin Stanley Frohman ([ORCID 0009-0006-7068-3718](https://orcid.org/0009-0006-7068-3718)), Independent Researcher, Texas, United States.
