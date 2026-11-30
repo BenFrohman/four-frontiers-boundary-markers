@@ -1,10 +1,17 @@
 /-
 Copyright (c) 2026 Benjamin Stanley Frohman. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Benjamin Frohman
+Authors: Benjamin Stanley Frohman
 -/
+
 import Mathlib.Algebra.Polynomial.Basic
 import Mathlib.Tactic.NormNum
+
+/-!
+# Fourfrontiers.SexticJacobian
+
+Lean 4 module. Kernel status: see the Kernel certificate CI run for this commit.
+-/
 
 namespace SexticJacobian
 

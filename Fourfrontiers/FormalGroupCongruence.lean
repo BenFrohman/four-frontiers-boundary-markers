@@ -3,9 +3,16 @@ Copyright (c) 2026 Benjamin Stanley Frohman. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Benjamin Stanley Frohman
 -/
+
 import Mathlib.NumberTheory.Padics.PadicVal.Basic
 import Mathlib.Tactic.Ring
 import Mathlib.Tactic.Linarith
+
+/-!
+# Fourfrontiers.FormalGroupCongruence
+
+Lean 4 module. Kernel status: see the Kernel certificate CI run for this commit.
+-/
 
 namespace FormalGroupCongruence
 
