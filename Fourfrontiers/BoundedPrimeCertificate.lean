@@ -45,8 +45,12 @@ lemma two_dvd_of_odd_mod {a b : ℕ} (ha : a % 2 = 1) (h : 2 ∣ a * b) : 2 ∣ 
     omega)
 
 lemma odd_pow_two_mod_two {r : ℕ} (h : r % 2 = 1) : r ^ 2 % 2 = 1 := by
-  rw [Nat.pow_mod, h]
-  decide
+  calc r ^ 2 % 2 = (r % 2) ^ 2 % 2 := Nat.pow_mod r 2 2
+    _ = 1 ^ 2 % 2 := by rw [h]
+    _ = 1 := rfl
+
+lemma odd_of_eq_two_mul_add_one {r k : ℕ} (hk : r = 2 * k + 1) : r % 2 = 1 := by
+  rw [hk, Nat.mul_add_mod_self_left]
 
 lemma odd_sq_mul_two_mod_four {r k : ℕ} (hk : r = 2 * k + 1) :
     (r ^ 2 * 2) % 4 = 2 := by
@@ -54,8 +58,7 @@ lemma odd_sq_mul_two_mod_four {r k : ℕ} (hk : r = 2 * k + 1) :
     rw [hk]; ring
   have hmul : r ^ 2 * 2 = 4 * (2 * (k * (k + 1))) + 2 := by
     rw [hex]; ring
-  rw [hmul, Nat.add_mod, Nat.mul_mod]
-  decide
+  rw [hmul, Nat.mul_add_mod_self_left]
 
 /-- If `8 ∣ n`, then `n` is not of the form `r² * s` for distinct primes `r, s`. -/
 lemma not_dps_eight {n : ℕ} (h8 : 8 ∣ n) : ¬ IsDistinctPrimeSquare n := by
@@ -77,7 +80,7 @@ lemma not_dps_eight {n : ℕ} (h8 : 8 ∣ n) : ¬ IsDistinctPrimeSquare n := by
     have h2s : 2 ∣ s := by
       have h2n : 2 ∣ r ^ 2 * s := dvd_trans (by decide : 2 ∣ 8) h8'
       have hr2odd : r ^ 2 % 2 = 1 :=
-        odd_pow_two_mod_two (by rw [hk]; decide)
+        odd_pow_two_mod_two (odd_of_eq_two_mul_add_one hk)
       exact two_dvd_of_odd_mod hr2odd h2n
     have hs2 : s = 2 := (Nat.prime_dvd_prime_iff_eq Nat.prime_two hs).mp h2s |>.symm
     subst hs2
@@ -90,7 +93,7 @@ lemma not_dps_eight {n : ℕ} (h8 : 8 ∣ n) : ¬ IsDistinctPrimeSquare n := by
 
 lemma not_self_sqrt {k t : ℕ} (hlo : t ^ 2 < k) (hhi : k < (t + 1) ^ 2) :
     Nat.sqrt k ^ 2 ≠ k := by
-  have : Nat.sqrt k = t := (Nat.eq_sqrt').2 ⟨Nat.le_of_lt hlo, hhi⟩
+  have : Nat.sqrt k = t := ((Nat.eq_sqrt').2 ⟨Nat.le_of_lt hlo, hhi⟩).symm
   rw [this]
   exact ne_of_lt hlo
 
@@ -119,7 +122,7 @@ lemma not_dps_v2_one {n : ℕ} (h2 : 2 ∣ n) (h4 : ¬ 4 ∣ n)
         rw [hprod]; exact h2
       rcases hodd with ⟨k, hk⟩
       have hr2odd : r ^ 2 % 2 = 1 :=
-        odd_pow_two_mod_two (by rw [hk]; decide)
+        odd_pow_two_mod_two (odd_of_eq_two_mul_add_one hk)
       exact two_dvd_of_odd_mod hr2odd h2n
     have hs2 : s = 2 := (Nat.prime_dvd_prime_iff_eq Nat.prime_two hs).mp h2s |>.symm
     exact hnot r ⟨hr, hs2 ▸ hprod⟩
@@ -145,7 +148,7 @@ lemma not_dps_v2_two {m : ℕ} (hodd : m % 2 = 1) (hnp : ¬ Nat.Prime m) :
         rw [hr2]; ring
       have : 4 ∣ 4 * (k * (k + 1) * s) + s := by
         rw [← hsplit]; exact h4n
-      exact (Nat.dvd_add_iff_right (dvd_mul_right 4 (k * (k + 1) * s))).mp this
+      exact (Nat.dvd_add_iff_right (dvd_mul_right 4 (k * (k + 1) * s))).mpr this
     have h2s : 2 ∣ s := dvd_trans (by decide : 2 ∣ 4) h4s
     have hs2 : s = 2 := (Nat.prime_dvd_prime_iff_eq Nat.prime_two hs).mp h2s |>.symm
     subst hs2
@@ -319,7 +322,7 @@ lemma p2_83 : P2 83 := by
 lemma not_prime_16807 : ¬ Nat.Prime 16807 := by
   have hmul : 16807 = 7 * 2401 := by decide
   rw [hmul]
-  exact Nat.not_prime_mul (by decide : 1 < 7) (by decide : 1 < 2401)
+  exact Nat.not_prime_mul (by decide : 7 ≠ 1) (by decide : 2401 ≠ 1)
 
 lemma p2_41 : P2 41 := by
   have hn : fCubic 41 = 4 * 16807 := by norm_num [fCubic]
@@ -330,7 +333,7 @@ lemma p2_41 : P2 41 := by
 lemma not_prime_95919 : ¬ Nat.Prime 95919 := by
   have hmul : 95919 = 3 * 31973 := by decide
   rw [hmul]
-  exact Nat.not_prime_mul (by decide : 1 < 3) (by decide : 1 < 31973)
+  exact Nat.not_prime_mul (by decide : 3 ≠ 1) (by decide : 31973 ≠ 1)
 
 lemma p2_73 : P2 73 := by
   have hn : fCubic 73 = 4 * 95919 := by norm_num [fCubic]
@@ -341,7 +344,7 @@ lemma p2_73 : P2 73 := by
 lemma not_prime_225813 : ¬ Nat.Prime 225813 := by
   have hmul : 225813 = 3 * 75271 := by decide
   rw [hmul]
-  exact Nat.not_prime_mul (by decide : 1 < 3) (by decide : 1 < 75271)
+  exact Nat.not_prime_mul (by decide : 3 ≠ 1) (by decide : 75271 ≠ 1)
 
 lemma p2_97 : P2 97 := by
   have hn : fCubic 97 = 4 * 225813 := by norm_num [fCubic]
@@ -357,7 +360,7 @@ theorem cert_below_100 :
   refine ⟨?_, by decide, by decide⟩
   intro p hpB hpPrime
   have hmem := primes_lt_100 hpB hpPrime
-  simp only [List.mem_cons, List.mem_singleton] at hmem
+  simp only [List.mem_cons, List.not_mem_nil, or_false] at hmem
   rcases hmem with
     rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
     | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
