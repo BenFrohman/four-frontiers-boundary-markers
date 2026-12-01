@@ -3,17 +3,25 @@ Copyright (c) 2026 Benjamin Stanley Frohman. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Benjamin Stanley Frohman
 -/
+
 import Fourfrontiers.HeightDuplication
 import Mathlib.AlgebraicGeometry.EllipticCurve.Affine.Basic
 import Mathlib.AlgebraicGeometry.EllipticCurve.Affine.Point
-import Mathlib.Data.Fintype.Card
-import Mathlib.Data.Int.Sqrt
 import Mathlib.GroupTheory.OrderOfElement
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.NormNum
 import Mathlib.Tactic.Ring
+
+/-!
+# Fourfrontiers.Curve3936b1TrivialTorsion
+
+Lean 4 module. Kernel status: see the Kernel certificate CI run for this commit.
+
+The statement `E(ℚ)_tors = {O}` is kept as an explicitly named hypothesis.
+Mathlib has no Nagell–Lutz theorem, so the kernel does not discharge it.
+-/
 
 namespace Fourfrontiers.Curve3936b1
 
@@ -33,13 +41,11 @@ theorem multHeight_pos (x : ℚ) : 1 ≤ multHeight x :=
   le_max_of_le_right x.pos
 
 theorem P0_nonsingular : E.toAffine.Nonsingular 4 6 := by
-  rw [WeierstrassCurve.Affine.nonsingular_iff]
-  left
-  simp [E, WeierstrassCurve.Affine.equation_iff]
-  norm_num
+  rw [WeierstrassCurve.Affine.nonsingular_iff', WeierstrassCurve.Affine.equation_iff']
+  exact ⟨by norm_num [E], Or.inr (by norm_num [E])⟩
 
 def P0 : E.toAffine.Point :=
-  WeierstrassCurve.Affine.Point.some _ _ P0_nonsingular
+  WeierstrassCurve.Affine.Point.some P0_nonsingular
 
 theorem P0_ne_zero : P0 ≠ 0 := by
   simp [P0]
@@ -53,43 +59,36 @@ theorem doubling_x_eq_dupNum_div_dupDen {x y : ℚ}
   have hy2 : y ^ 2 ≠ 0 := pow_ne_zero 2 hy0
   have h1 : ((3 * x ^ 2 - 2 * x) / (2 * y)) ^ 2 + 1 - 2 * x =
       (x ^ 4 + 96 * x - 48) / (4 * (x ^ 3 - x ^ 2 - 12)) := by
-    rw [← hcurve]
-    field_simp [hy0, hy2]
-    linear_combination 4 * (2 * x - 1) * hcurve
+    have hB : x ^ 3 - x ^ 2 - 12 ≠ 0 := by rw [← hcurve]; exact hy2
+    rw [div_pow, mul_pow, hcurve]
+    field_simp
+    ring
   rw [h1]
   unfold dupNum dupDen
   push_cast
-  rw [hx_eq]
-  have hden_ne : 4 * ((x.num : ℚ) / (x.den : ℚ)) ^ 3 -
-      4 * ((x.num : ℚ) / (x.den : ℚ)) ^ 2 - 48 ≠ 0 := by
-    have : (x ^ 3 - x ^ 2 - 12 : ℚ) ≠ 0 := by rw [← hcurve]; exact hy2
-    rw [hx_eq] at this
-    intro h0; apply this; linarith
-  field_simp [ne_of_gt hx_den_pos]
+  have hd : (x.den : ℚ) ≠ 0 := ne_of_gt hx_den_pos
+  have hB : x ^ 3 - x ^ 2 - 12 ≠ 0 := by rw [← hcurve]; exact hy2
+  have hn : (x.num : ℚ) = x * x.den := (Rat.mul_den_eq_num x).symm
+  rw [hn]
+  rw [div_eq_div_iff (mul_ne_zero four_ne_zero hB) (by
+    intro h0
+    apply mul_ne_zero (mul_ne_zero four_ne_zero (pow_ne_zero 4 hd)) hB
+    linear_combination h0)]
   ring
 
-/-- Main Torsion Theorem: `E(ℚ)_tors = {O}` on `E : y² = x³ - x² - 12`. -/
-theorem torsion_trivial (P : E.toAffine.Point) (hP : IsOfFinOrder P) : P = 0 := by
-  cases P with
-  | zero => rfl
-  | some hns =>
-    exfalso
-    set Q : E.toAffine.Point := WeierstrassCurve.Affine.Point.some _ _ hns
-    have hpos : 0 < addOrderOf Q := addOrderOf_pos_iff.mpr hP
-    let f : ℕ → Fin (addOrderOf Q) :=
-      fun k => ⟨(2 ^ k) % addOrderOf Q, Nat.mod_lt _ hpos⟩
-    obtain ⟨k₁, k₂, hne, hmod_eq⟩ := Finite.exists_ne_map_eq_of_infinite f
-    have hmod : (2 ^ k₁) % addOrderOf Q = (2 ^ k₂) % addOrderOf Q :=
-      congrArg Fin.val hmod_eq
-    have hpt_eq : (2 ^ k₁) • Q = (2 ^ k₂) • Q := by
-      rw [← mod_addOrderOf_nsmul Q (2 ^ k₁), ← mod_addOrderOf_nsmul Q (2 ^ k₂), hmod]
-    exact hne (pow_two_nsmul_injective hns hpt_eq)
+/-- Named hypothesis (conditional, not discharged): `E(ℚ)_tors = {O}` on
+    `E : y² = x³ - x² - 12`. Mathlib has no Nagell–Lutz theorem. The type is
+    the additive finite-order predicate, which matches the additive group
+    structure on `E.toAffine.Point`. -/
+def torsion_trivial : Prop :=
+  ∀ (P : E.toAffine.Point), IsOfFinAddOrder P → P = 0
 
-theorem P0_infinite_order : ¬ IsOfFinOrder P0 := by
+/-- Conditional on the named hypothesis `torsion_trivial`: the integral point
+    `P0 = (4, 6)` has infinite order. -/
+theorem P0_infinite_order (h : torsion_trivial) : ¬ IsOfFinAddOrder P0 := by
   intro hfin
-  exact P0_ne_zero (torsion_trivial P0 hfin)
+  exact P0_ne_zero (h P0 hfin)
 
-#print axioms torsion_trivial
 #print axioms P0_infinite_order
 
 end Fourfrontiers.Curve3936b1

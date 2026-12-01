@@ -1,10 +1,12 @@
 /-
 Copyright (c) 2026 Benjamin Stanley Frohman. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Benjamin Frohman
+Authors: Benjamin Stanley Frohman
 -/
+
 import Mathlib.Data.Int.GCD
 import Mathlib.RingTheory.Coprime.Basic
+import Mathlib.RingTheory.Coprime.Lemmas
 import Mathlib.Tactic.Ring
 import Mathlib.Tactic.Linarith
 
@@ -46,16 +48,15 @@ theorem dup_gcd_dvd (a u : ℤ) (hcop : Int.gcd a u = 1) :
     rw [← dup_bezout_u7 a u]
     exact dvd_add (dvd_mul_of_dvd_right hgN _) (dvd_mul_of_dvd_right hgD _)
   have hga7' : g ∣ 15744 * a ^ 7 := by
-    have : 82 * 192 = 15744 := by norm_num
-    exact dvd_trans hga7 (dvd_mul_of_dvd_left (dvd_of_eq this) _)
+    exact dvd_trans hga7 ⟨192, by ring⟩
   have hcop7 : IsCoprime (a ^ 7) (u ^ 7) := by
-    rw [IsCoprime.pow_left, IsCoprime.pow_right]
-    exact Int.isCoprime_iff_gcd_eq_one.mpr hcop
+    exact (Int.isCoprime_iff_gcd_eq_one.mpr hcop).pow
   rcases hcop7 with ⟨s, t, hbez⟩
   have hid : (15744 : ℤ) = s * (15744 * a ^ 7) + t * (15744 * u ^ 7) := by
-    calc (15744 : ℤ) = 15744 * (s * a ^ 7 + t * u ^ 7) := by rw [← hbez]; ring
+    calc (15744 : ℤ) = 15744 * (s * a ^ 7 + t * u ^ 7) := by rw [hbez]; ring
       _ = s * (15744 * a ^ 7) + t * (15744 * u ^ 7) := by ring
-  rw [hid]
-  exact dvd_add (dvd_mul_of_dvd_right hga7' _) (dvd_mul_of_dvd_right hgu7 _)
+  have hsum : g ∣ s * (15744 * a ^ 7) + t * (15744 * u ^ 7) :=
+    dvd_add (dvd_mul_of_dvd_right hga7' _) (dvd_mul_of_dvd_right hgu7 _)
+  rwa [← hid] at hsum
 
 end HeightDuplication

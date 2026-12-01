@@ -3,6 +3,13 @@ Copyright (c) 2026 Benjamin Stanley Frohman. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Benjamin Stanley Frohman
 -/
+
+/-!
+# Fourfrontiers.TorsionPointCounts
+
+Lean 4 module. Kernel status: see the Kernel certificate CI run for this commit.
+-/
+
 namespace BenchmarkEllipticCurve
 
 /-- Affine curve equation y^{2} ≡ x^{3} - x^{2} - 12 (mod p) over Fin p. -/
@@ -20,7 +27,7 @@ def affinePoints (p : Nat) [NeZero p] : List (Fin p × Fin p) :=
 def projectivePointCount (p : Nat) [NeZero p] : Nat :=
   (affinePoints p).length + 1
 
-theorem card_E_F7 : projectivePointCount 7 = 7 := by
+theorem card_E_F7 : projectivePointCount 7 = 10 := by
   decide
 
 theorem card_E_F13 : projectivePointCount 13 = 19 := by
