@@ -5,7 +5,7 @@
 
 Lean 4 formalization of machine-checkable boundary markers for four research frontiers: sextic Jacobian Hodge numbers, quintic mirror instantons, incidence dimension for Clemens, and height bounds for the curve 3936b1.
 
-**Scope:** these are boundary markers, not solutions. The Birational Tail Condition (Clemens, $d \ge 12$) remains an open interface. The statement $E(\mathbb{Q})_{\mathrm{tors}} = \{O\}$ for the curve 3936b1 ($y^2 = x^3 - x^2 - 12$) is an explicitly named hypothesis (`Fourfrontiers.Curve3936b1.torsion_trivial`), labeled conditional: Mathlib has no Nagell–Lutz theorem, so the kernel does not discharge it. Under that hypothesis, $P_0 = (4, 6)$ has infinite order. See `docs/STATUS.md` and `FrontiersArchitecture.lean`.
+These Lean modules record boundary markers: the Birational Tail Condition (Clemens, $d \ge 12$) remains an open interface. The statement $E(\mathbb{Q})_{\mathrm{tors}} = \{O\}$ for the curve 3936b1 ($y^2 = x^3 - x^2 - 12$) is an explicitly named hypothesis (`Fourfrontiers.Curve3936b1.torsion_trivial`), labeled conditional: Mathlib has no Nagell–Lutz theorem, so the kernel does not discharge it. Under that hypothesis, $P_0 = (4, 6)$ has infinite order. See `docs/STATUS.md` and `FrontiersArchitecture.lean`.
 
 Kernel-checked point counts on $y^2 = x^3 - x^2 - 12$: $\#E(\mathbb{F}_7) = 10$ and $\#E(\mathbb{F}_{13}) = 19$ (projective, including $\mathcal{O}$). Among primes $p < 100$, the predicate $P_2$ (that $p^3-p^2-12$ is not of the form $r^2 s$ for distinct primes $r,s$) fails exactly at $p = 17$ and $p = 89$, and holds for every other such prime; $P_3$ holds for every prime $p < 100`.
 
