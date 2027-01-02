@@ -41,3 +41,11 @@ Accepted axioms: `propext`, `Classical.choice`, `Quot.sound` only.
 Lean code: Apache License 2.0 ([LICENSE](LICENSE), [NOTICE](NOTICE)). Papers: CC BY 4.0.
 
 Copyright (c) 2026 Benjamin Stanley Frohman ([ORCID 0009-0006-7068-3718](https://orcid.org/0009-0006-7068-3718)), Independent Researcher, Texas, United States.
+
+## Paper and Certificate
+
+- **Full Paper (LaTeX + Lean 4):** [paper/four-frontiers-boundary-markers-paper.pdf](paper/four-frontiers-boundary-markers-paper.pdf)
+- **Pure Lean 4 Source & CI Certificate:** [paper/four-frontiers-boundary-markers-lean-certificate.pdf](paper/four-frontiers-boundary-markers-lean-certificate.pdf)
+- **Signed Manifest:** [paper/SHA256SUMS](paper/SHA256SUMS) and [paper/SHA256SUMS.sig](paper/SHA256SUMS.sig) (see [paper/VERIFY_SIGNATURE.md](paper/VERIFY_SIGNATURE.md))
+- **Zenodo Paper DOI:** Pending Zenodo Depositor publication.
+- **License:** Paper licensed under CC BY 4.0 (© 2027 Benjamin Stanley Frohman); code licensed under Apache-2.0. Grok AI helped with scaffolding, not as a co-author.
