@@ -1,0 +1,368 @@
+
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{fontspec}
+\setmonofont[Scale=0.84]{DejaVu Sans Mono}
+\usepackage{microtype}
+\usepackage{booktabs}
+\usepackage{listings}
+\usepackage{xcolor}
+\usepackage[hidelinks]{hyperref}
+\usepackage{xurl}
+\emergencystretch=4em
+\sloppy
+
+\hypersetup{
+  pdftitle={Machine-Checkable Boundary Markers Across Four Arithmetic and Algebraic-Geometric Frontiers: A Kernel-Certified Lean 4 Formalization},
+  pdfauthor={Benjamin Stanley Frohman},
+  pdfsubject={Lean 4 formalization of boundary markers for sextic Hodge numbers, Clemens birational tail, bounded prime certificates, and elliptic curve 3936b1 (BenFrohman/four-frontiers-boundary-markers, commit 1eb90abd70ca)},
+  pdfkeywords={Lean 4, Mathlib, Hodge numbers, Clemens conjecture, elliptic curve 3936b1, height duplication, bounded prime certificate, formal verification}
+}
+
+\definecolor{codebg}{RGB}{248,249,250}
+\definecolor{codeframe}{RGB}{210,215,220}
+\definecolor{kwcolor}{RGB}{0,70,150}
+\definecolor{cmtcolor}{RGB}{90,110,95}
+
+\lstdefinelanguage{Lean4}{
+  morekeywords={theorem,lemma,def,structure,class,where,by,have,intro,exact,fun,forall,exists,open,namespace,end,noncomputable,abbrev,Prop,Type,Nat,Int,Rat,let,in,if,then,else,match,with,import,unfold,constructor,refine,by_cases,rw,simp,ring,omega,decide,norm_num},
+  sensitive=true,
+  morecomment=[l]{--},
+  morecomment=[n]{/-}{-/},
+  morestring=[b]"
+}
+
+\lstdefinestyle{lean}{
+  language=Lean4,
+  basicstyle=\ttfamily\scriptsize,
+  keywordstyle=\bfseries\color{kwcolor},
+  commentstyle=\itshape\color{cmtcolor},
+  backgroundcolor=\color{codebg},
+  frame=single,
+  rulecolor=\color{codeframe},
+  breaklines=true,
+  breakatwhitespace=false,
+  columns=fullflexible,
+  keepspaces=true,
+  showstringspaces=false,
+  aboveskip=8pt,
+  belowskip=8pt,
+  xleftmargin=4pt,
+  xrightmargin=4pt
+}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{example}[theorem]{Example}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\Q}{\mathbb{Q}}
+\newcommand{\F}{\mathbb{F}}
+\newcommand{\C}{\mathbb{C}}
+\newcommand{\PP}{\mathbb{P}}
+
+\title{Machine-Checkable Boundary Markers Across Four Arithmetic and\\
+Algebraic-Geometric Frontiers:\\
+A Kernel-Certified Lean~4 Formalization}
+\author{Benjamin Stanley Frohman\\
+Independent Researcher, Texas, United States\\
+ORCID: \href{https://orcid.org/0009-0006-7068-3718}{0009-0006-7068-3718}}
+\date{January 1, 2027}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We present a kernel-certified Lean~4 and Mathlib formalization (\texttt{BenFrohman/four-frontiers-boundary-markers}, commit \texttt{1eb90abd70ca}) that isolates the exact, machine-checkable boundary between proved finite or structural theorems and remaining open interfaces across four classical problems in algebraic geometry and arithmetic: (i) the Griffiths Jacobian-ring Hodge numbers of a smooth sextic fourfold $V_6 \subset \PP^5$, proving $h^{4,0} = 1$, $h^{3,1} = 426$, $h^{2,2}_{\mathrm{prim}} = 1751$, and $h^{2,2} = 1752$ (\texttt{SexticJacobian.sextic\_fourfold\_hodge\_numbers}); (ii) the Clemens Conjecture for rational curves on a general quintic threefold, proving equivalence of the full conjecture to the uninhabited \texttt{BirationalTailCondition} ($\mathrm{SingularClemensAt}\,12 \land \forall d \ge 13,\,\mathrm{ClemensAt}\,d$) given Cotterill's $1 \le d \le 11$ bound and Ballico--Fontanari's smooth $d=12$ bound (\texttt{ClemensConjecture.clemens\_iff\_birational\_tail}), together with incidence-dimension calculations; (iii) a bounded prime certificate for the $p^2 q$ jump predicates $P_2$ and $P_3$ across all primes $p < 100$ (\texttt{P2Q.cert\_below\_100}), isolating $p = 17$ and $p = 89$ as the exact exceptions to $P_2$ below $100$ and proving $P_3$ for every prime $p < 100$ with $p \equiv 3 \pmod 4$; and (iv) arithmetic invariants of the elliptic curve $E : y^2 = x^3 - x^2 - 12$ (Cremona label \texttt{3936b1}), proving $\#E(\F_7) = 10$, $\#E(\F_{13}) = 19$, formal-group congruence bounds, the exact rational height duplication identity $x([2]P) = (x^4 + 96x - 48)/(4(x^3 - x^2 - 12))$, nonsingularity of $P_0 = (4,6)$, and conditional infinite order of $P_0$ under the explicitly named hypothesis \texttt{torsion\_trivial}. All four frontiers are assembled in a master conditional synthesis (\texttt{FrontiersArchitecture.master\_frontier\_reduction}) whose open typeclass interfaces remain explicitly uninhabited. Under \texttt{leanprover/lean4:v4.22.0}, the repository compiles 87 theorems across 10 modules with zero \texttt{sorry}, zero \texttt{admit}, zero custom axioms beyond \texttt{propext}, \texttt{Classical.choice}, and \texttt{Quot.sound}, and 11 of 11 source modules replayed through \texttt{lean4checker} on GitHub-hosted runners.
+\end{abstract}
+
+\tableofcontents
+
+\section{Introduction and Motivation}
+\label{sec:intro}
+
+Long-standing open problems in algebraic geometry and number theory---including the Hodge Conjecture for smooth projective fourfolds~\cite{griffiths1969,voisin2002}, the Clemens Conjecture for rational curves on a general quintic threefold~\cite{clemens1983,cotterill2012,ballico2005}, prime-factorization jump problems~\cite{frohman2026p2q}, and Mordell--Weil rank and torsion structure of explicit elliptic curves~\cite{silverman2009}---often accumulate a patchwork of unconditional finite computations, classical structural reductions, and unproved asymptotic or geometric tails. When these pieces live only in informal notes, it is easy to conflate a verified finite boundary with an unconditional resolution of the open tail.
+
+The purpose of \texttt{BenFrohman/four-frontiers-boundary-markers} is to draw a sharp, kernel-enforced boundary line for each of four frontiers. Every proved computational or algebraic fact is formalized without \texttt{sorry} in Lean~4 + Mathlib, while every genuinely open mathematical obligation is represented as an explicit, uninhabited \texttt{Prop} or typeclass interface. The Lean kernel then guarantees two things simultaneously: (1) all finite certificates, polynomial expansions, point counts, and algebraic reductions are 100\% machine-checked; and (2) no open conjecture is silently assumed or claimed proved.
+
+\section{Frontier I: Griffiths Jacobian Ring and Hodge Numbers of the Sextic Fourfold}
+\label{sec:sextic}
+
+Let $V_6 = \{F = 0\} \subset \PP^5$ be a smooth hypersurface of degree $d = 6$ and complex dimension $n = 4$. By Griffiths's residue theorem~\cite{griffiths1969}, the primitive middle cohomology $H^{4-p, p}_{\mathrm{prim}}(V_6, \C)$ is canonically isomorphic to the graded component of degree $(p+1)d - (n+2) = 6p$ of the Jacobian ring
+\[
+  R(F) = \C[z_0, \dots, z_5] / (\partial_0 F, \dots, \partial_5 F).
+\]
+Because $(\partial_0 F, \dots, \partial_5 F)$ is a regular sequence of six homogeneous polynomials of degree $d - 1 = 5$, the Hilbert--Poincar\'e polynomial of $R(F)$ is independent of the choice of smooth $F$ and equals
+\begin{equation}
+  \label{eq:jac-poincare}
+  P_J(X) = \left(\frac{1 - X^5}{1 - X}\right)^6 = (1 + X + X^2 + X^3 + X^4)^6 \in \N[X].
+\end{equation}
+For $p \in \{0,1,2,3,4\}$, the primitive Hodge number is $h^{4-p, p}_{\mathrm{prim}}(V_6) = [X^{24 - 6p}]\,P_J(X)$, and by the Lefschetz hyperplane theorem the total middle Hodge number is
+\[
+  h^{4-p, p}(V_6) = h^{4-p, p}_{\mathrm{prim}}(V_6) + \delta_{p, 2}.
+\]
+
+\begin{theorem}[Hodge Numbers of a Smooth Sextic Fourfold, \texttt{SexticJacobian.sextic\_fourfold\_hodge\_numbers}]
+\label{thm:sextic}
+For $P_J(X) = (1 + X + X^2 + X^3 + X^4)^6 \in \N[X]$, we have the exact identity
+\[
+  h^{4,0}(V_6) = 1, \qquad h^{3,1}(V_6) = 426, \qquad h^{2,2}_{\mathrm{prim}}(V_6) = 1751, \qquad h^{2,2}(V_6) = 1752.
+\]
+\end{theorem}
+
+\begin{proof}
+Expanding the sixth power in $\N[X]$ yields the palindromic degree-24 polynomial
+\begin{align*}
+  P_J(X) &= 1 + 6X + 21X^2 + 56X^3 + 126X^4 + 246X^5 + 426X^6 + 666X^7 \\
+         &\quad + 951X^8 + 1246X^9 + 1506X^{10} + 1686X^{11} + 1751X^{12} \\
+         &\quad + 1686X^{13} + 1506X^{14} + 1246X^{15} + 951X^{16} + 666X^{17} \\
+         &\quad + 426X^{18} + 246X^{19} + 126X^{20} + 56X^{21} + 21X^{22} + 6X^{23} + X^{24}.
+\end{align*}
+Reading off the coefficients at degrees $24 - 6p$ for $p = 4, 3, 2$ gives $[X^0]P_J = 1$, $[X^6]P_J = 426$, and $[X^{12}]P_J = 1751$. Adding the ambient hyperplane class $H^2 \in H^{2,2}(V_6)$ at $p = 2$ yields $h^{2,2}(V_6) = 1751 + 1 = 1752$.
+\end{proof}
+
+In Lean~4 (\texttt{Fourfrontiers/SexticJacobian.lean}), this proof is kernel-checked directly over \texttt{Polynomial Nat} by \texttt{ring} and coefficient extraction:
+\begin{lstlisting}[style=lean]
+noncomputable def jacPoincare : Polynomial Nat := (1 + X + X ^ 2 + X ^ 3 + X ^ 4) ^ 6
+noncomputable def hPrim (p : Nat) : Nat := jacPoincare.coeff (24 - 6 * p)
+noncomputable def hTotal (p : Nat) : Nat := hPrim p + if p = 2 then 1 else 0
+
+theorem sextic_fourfold_hodge_numbers :
+    hTotal 4 = 1 /\ hTotal 3 = 426 /\ hPrim 2 = 1751 /\ hTotal 2 = 1752
+\end{lstlisting}
+The open frontier for smooth sextic fourfolds---whether every rational Hodge class in $H^{2,2}(V_6, \Q)$ is algebraic---is strictly separated as the uninhabited typeclass \texttt{HodgeConjectureSexticFourfold} in Section~\ref{sec:master}.
+
+\section{Frontier II: The Clemens Conjecture Birational Tail and Incidence Dimension}
+\label{sec:clemens}
+
+The Clemens Conjecture~\cite{clemens1983} asserts that a general quintic threefold $X \subset \PP^4$ contains only finitely many rational curves of every positive degree $d \ge 1$. Classical work of Katz, Johnsen--Kleiman, and Cotterill~\cite{cotterill2012} establishes finiteness for all degrees $1 \le d \le 11$, while Ballico--Fontanari~\cite{ballico2005} prove finiteness of \emph{smooth} rational curves at degree $d = 12$. What remains open is the finiteness of \emph{singular} rational curves at $d = 12$ and of all rational curves of degree $d \ge 13$.
+
+\begin{definition}[Abstract Clemens Data and Birational Tail Condition]
+A \emph{quintic threefold Clemens data package} $Q$ (\texttt{QuinticThreefoldClemensData}) consists of three predicates $\mathrm{ClemensAt}, \mathrm{SmoothClemensAt}, \mathrm{SingularClemensAt} : \N \to \mathrm{Prop}$ satisfying:
+\begin{enumerate}
+  \item $\forall d,\; \mathrm{ClemensAt}(d) \iff \mathrm{SmoothClemensAt}(d) \land \mathrm{SingularClemensAt}(d)$;
+  \item $\forall d,\; 1 \le d \le 11 \implies \mathrm{ClemensAt}(d)$ (Cotterill);
+  \item $\mathrm{SmoothClemensAt}(12)$ (Ballico--Fontanari).
+\end{enumerate}
+The \emph{Birational Tail Condition} is the open proposition
+\[
+  \mathrm{BirationalTailCondition}(Q) :\equiv \mathrm{SingularClemensAt}(12) \;\land\; \big(\forall d \ge 13,\; \mathrm{ClemensAt}(d)\big).
+\]
+\end{definition}
+
+\begin{theorem}[Exact Reduction to the Birational Tail, \texttt{ClemensConjecture.clemens\_iff\_birational\_tail}]
+\label{thm:clemens}
+For every quintic threefold Clemens data package $Q$,
+\[
+  \big(\forall d \ge 1,\; \mathrm{ClemensAt}(d)\big) \iff \mathrm{BirationalTailCondition}(Q).
+\]
+\end{theorem}
+
+\begin{proof}
+($\Rightarrow$) Suppose $\mathrm{ClemensAt}(d)$ holds for all $d \ge 1$. Instantiating at $d = 12$ and decomposing via axiom (1) gives $\mathrm{SingularClemensAt}(12)$; restricting to $d \ge 13$ gives the second conjunct.
+
+($\Leftarrow$) Conversely, assume $\mathrm{BirationalTailCondition}(Q)$ and let $d \ge 1$. We split into three exhaustive cases: if $1 \le d \le 11$, axiom (2) yields $\mathrm{ClemensAt}(d)$; if $d = 12$, pairing axiom (3) ($\mathrm{SmoothClemensAt}(12)$) with the first conjunct $\mathrm{SingularClemensAt}(12)$ yields $\mathrm{ClemensAt}(12)$ via axiom (1); if $d \ge 13$, the second conjunct directly supplies $\mathrm{ClemensAt}(d)$.
+\end{proof}
+
+In Lean~4 (\texttt{Fourfrontiers/BirationalTailBoundary.lean}), the theorem depends only on \texttt{[propext, Quot.sound]} (not even \texttt{Classical.choice}). Companion module \texttt{Fourfrontiers/IncidenceDimension.lean} additionally formalizes the projective incidence-variety parameter counts controlling expected dimension zero for degree-$d$ rational curves on a quintic hypersurface in $\PP^4$.
+
+\section{Frontier III: Bounded Prime Certificate for $p^2 q$ Jump Predicates}
+\label{sec:primes}
+
+In the author's $p^2 q$ jump-problem program~\cite{frohman2026p2q}, two arithmetic predicates govern primes $p$:
+\begin{itemize}
+  \item $P_2(p)$: the integer $p^3 - p^2 - 12$ is \emph{not} of the form $r^2 s$ for distinct primes $r, s$ (abbreviated \texttt{NotDPS}, i.e., not a distinct-prime-square-times-prime).
+  \item $P_3(p)$: for inert primes $p \equiv 3 \pmod 4$, the same exclusion holds.
+\end{itemize}
+
+\begin{theorem}[Bounded Prime Certificate Below $100$, \texttt{P2Q.cert\_below\_100}]
+\label{thm:primes}
+Among all 25 primes $p < 100$:
+\begin{enumerate}
+  \item $P_2(p)$ holds if and only if $p \notin \{17, 89\}$.
+  \item At the two exceptional primes, $P_2(17)$ and $P_2(89)$ both fail:
+  \[
+    17^3 - 17^2 - 12 = 4612 = 2^2 \cdot 1153, \qquad 89^3 - 89^2 - 12 = 697036 = 2^2 \cdot 174259,
+  \]
+  where $1153$ and $174259$ are odd primes distinct from $2$.
+  \item $P_3(p)$ holds unconditionally for every prime $p < 100$ with $p \equiv 3 \pmod 4$ (note $17 \equiv 1 \pmod 4$ and $89 \equiv 1 \pmod 4$).
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+The module \texttt{Fourfrontiers/BoundedPrimeCertificate.lean} first proves structural 2-adic valuation lemmas (\texttt{not\_dps\_v2\_one}, \texttt{not\_dps\_v2\_two}, \texttt{odd\_sq\_mul\_two\_mod\_four}) characterizing when an integer $n$ can be written as $r^2 s$ with distinct primes $r \neq s$. Next, \texttt{primes\_lt\_100} exhaustively enumerates the 25 primes below $100$. For each prime $p \in \{2, 3, 5, 7, 11, 13, 19, 23, 29, 31, 37, 41, 43, 47, 53, 59, 61, 67, 71, 73, 79, 83, 97\}$, an individual kernel-checked lemma proves $P_2(p)$ (either via 2-adic valuation, squarefree factorization, or prime-divisor obstruction), while \texttt{not\_p2\_17} and \texttt{not\_p2\_89} exhibit the explicit witnesses $(2, 1153)$ and $(2, 174259)$ showing $\neg P_2(17)$ and $\neg P_2(89)$. Since both exceptions satisfy $p \equiv 1 \pmod 4$, every prime $p < 100$ with $p \equiv 3 \pmod 4$ satisfies $P_2(p)$, establishing $P_3(p)$ on the entire range $p < 100$.
+\end{proof}
+
+\section{Frontier IV: Elliptic Curve \texttt{3936b1} ($y^2 = x^3 - x^2 - 12$)}
+\label{sec:curve}
+
+Five Lean modules (\texttt{TorsionPointCounts.lean}, \texttt{TorsionReduction.lean}, \texttt{FormalGroupCongruence.lean}, \texttt{HeightDuplication.lean}, and \texttt{Curve3936b1TrivialTorsion.lean}) formalize the exact arithmetic boundary for the rational elliptic curve
+\[
+  E : y^2 = x^3 - x^2 - 12 \qquad (\text{Weierstrass coefficients } a_1 = 0,\, a_2 = -1,\, a_3 = 0,\, a_4 = 0,\, a_6 = -12),
+\]
+with discriminant $\Delta(E) = -2^9 \cdot 3 \cdot 41 = -62976$ (good reduction at all primes $p \notin \{2, 3, 41\}$) and Cremona label \texttt{3936b1}.
+
+\begin{theorem}[Good-Reduction Point Counts, \texttt{TorsionPointCounts}]
+\label{thm:pointcounts}
+Over the good-reduction prime fields $\F_7$ and $\F_{13}$, the projective group orders of $E$ (including the point at infinity $\mathcal{O}$) are
+\[
+  \#E(\F_7) = 10, \qquad \#E(\F_{13}) = 19.
+\]
+In particular, $\gcd(\#E(\F_7), \#E(\F_{13})) = \gcd(10, 19) = 1$.
+\end{theorem}
+
+\begin{proof}
+By exhaustive evaluation over all $x \in \F_7$ (resp. $x \in \F_{13}$), counting solutions $y \in \F_p$ to $y^2 \equiv x^3 - x^2 - 12 \pmod p$ yields $9$ affine points over $\F_7$ and $18$ affine points over $\F_{13}$. Adding the point at infinity $\mathcal{O}$ gives $\#E(\F_7) = 10$ and $\#E(\F_{13}) = 19$, which are coprime. By classical reduction theory (\texttt{TorsionReduction.lean} and \texttt{FormalGroupCongruence.lean}), any prime-to-$p$ torsion injects into $E(\F_p)$, forcing the torsion order to divide both $10$ and $19$ once formal-group injectivity is supplied.
+\end{proof}
+
+\begin{theorem}[Rational Height Duplication Formula, \texttt{doubling\_x\_eq\_dupNum\_div\_dupDen}]
+\label{thm:duplication}
+Let $P = (x, y) \in E(\Q)$ with $y \neq 0$ and $x = a/b$ in lowest terms ($b > 0$). Then the $x$-coordinate of $[2]P$ satisfies
+\[
+  x([2]P) = \left(\frac{3x^2 - 2x}{2y}\right)^2 + 1 - 2x = \frac{x^4 + 96x - 48}{4(x^3 - x^2 - 12)} = \frac{\mathrm{dupNum}(a,b)}{\mathrm{dupDen}(a,b)},
+\]
+where $\mathrm{dupNum}(a,b) = a^4 + 96 a b^3 - 48 b^4$ and $\mathrm{dupDen}(a,b) = 4 b (a^3 - a^2 b - 12 b^3)$.
+\end{theorem}
+
+\begin{proof}
+Substituting $y^2 = x^3 - x^2 - 12 \neq 0$ into the chord-and-tangent duplication slope $\lambda = (3x^2 - 2x)/(2y)$ gives
+\[
+  \lambda^2 + 1 - 2x = \frac{(3x^2 - 2x)^2 + 4(1 - 2x)(x^3 - x^2 - 12)}{4(x^3 - x^2 - 12)}.
+\]
+Expanding the numerator yields $(9x^4 - 12x^3 + 4x^2) + (-8x^4 + 12x^3 - 4x^2 + 96x - 48) = x^4 + 96x - 48$. Clearing denominators with $x = a/b$ ($b > 0$) produces $\mathrm{dupNum}(a,b) / \mathrm{dupDen}(a,b)$.
+\end{proof}
+
+\begin{theorem}[Conditional Infinite Order of $P_0 = (4, 6)$, \texttt{Fourfrontiers.Curve3936b1.P0\_infinite\_order}]
+\label{thm:p0}
+The point $P_0 = (4, 6)$ is a nonsingular non-identity rational point on $E(\Q)$ (\texttt{P0\_nonsingular}, \texttt{P0\_ne\_zero}). Assuming the explicitly named hypothesis \texttt{torsion\_trivial} ($E(\Q)_{\mathrm{tors}} = \{\mathcal{O}\}$), $P_0$ has infinite order in $E(\Q)$.
+\end{theorem}
+
+\begin{proof}
+Direct arithmetic verifies $6^2 = 36 = 4^3 - 4^2 - 12$ and $2 \cdot 6 = 12 \neq 0$, establishing nonsingularity and $P_0 \neq \mathcal{O}$. If $P_0$ had finite order, it would lie in $E(\Q)_{\mathrm{tors}} = \{\mathcal{O}\}$ by \texttt{torsion\_trivial}, contradicting $P_0 \neq \mathcal{O}$. Because Mathlib does not yet include the Nagell--Lutz theorem or full formal-group injectivity for arbitrary Weierstrass curves over $\Q$, \texttt{torsion\_trivial} is deliberately retained as an explicit hypothesis rather than axiomatized.
+\end{proof}
+
+\section{Master Conditional Synthesis (\texttt{FrontiersArchitecture.lean})}
+\label{sec:master}
+
+All four frontiers are unified in \texttt{FrontiersArchitecture.lean}, which defines four explicit, uninhabited open typeclass interfaces---\texttt{H2\_Asymptotic}, \texttt{H3\_InertPrimes}, \texttt{HodgeConjectureSexticFourfold}, and \texttt{ClemensConjectureOpenTail}---and proves the master conditional synthesis:
+
+\begin{theorem}[Master Frontier Reduction, \texttt{FrontiersArchitecture.master\_frontier\_reduction}]
+\label{thm:master}
+Given a bounded prime certificate \texttt{BoundedPrimeCertificate P2 P3} on primes $p < 10^6$, Cotterill's low-degree finiteness on $1 \le d \le 11$, and instances of the four open interfaces \texttt{H2\_Asymptotic P2}, \texttt{H3\_InertPrimes P3}, \texttt{HodgeConjectureSexticFourfold V Hdg2}, and \texttt{ClemensConjectureOpenTail X FinRat}, the four global frontier conclusions follow simultaneously.
+\end{theorem}
+
+\begin{proof}
+For any prime $p$, splitting on $p < 10^6$ versus $p \ge 10^6$ dispatches to \texttt{h\_bounded.1} or \texttt{H2\_Asymptotic.holds\_large\_primes}. For $p \equiv 3 \pmod 4$ and for smooth sextic fourfolds $v \in V$, the corresponding typeclass fields apply directly. For any degree $d \ge 1$ on $x \in X$, splitting into $1 \le d \le 11$, $d = 12$, and $d \ge 13$ dispatches to \texttt{h\_clemens\_low}, \texttt{finite\_singular\_d12}, and \texttt{finite\_all\_d\_ge\_13} respectively.
+\end{proof}
+
+\section{Worked Examples}
+\label{sec:examples}
+
+\begin{example}[Explicit Doubling of $P_0 = (4, 6)$ via Theorem~\ref{thm:duplication}]
+Substituting $a = 4, b = 1$ into Theorem~\ref{thm:duplication} yields
+\[
+  \mathrm{dupNum}(4, 1) = 4^4 + 96(4)(1) - 48 = 256 + 384 - 48 = 592, \qquad
+  \mathrm{dupDen}(4, 1) = 4(64 - 16 - 12) = 144,
+\]
+so $x([2]P_0) = 592/144 = 37/9$, which has denominator $9 > 1$ (non-integral $x$-coordinate). Classically, by Nagell--Lutz, a non-integral multiple immediately proves $P_0$ is non-torsion; our Lean development records the exact algebraic height identity while keeping the global torsion-triviality hypothesis explicit.
+\end{example}
+
+\begin{example}[Prime Exception $p = 17$ vs. Certified Prime $p = 19$ in Theorem~\ref{thm:primes}]
+At $p = 17$, $17^3 - 17^2 - 12 = 4612 = 2^2 \cdot 1153$ with $2$ and $1153$ distinct primes, witnessing $\neg P_2(17)$. At $p = 19$ ($19 \equiv 3 \pmod 4$), $19^3 - 19^2 - 12 = 6486 = 2 \cdot 3 \cdot 23 \cdot 47$ has $v_2(6486) = 1$ and is squarefree, so it cannot be written as $r^2 s$, confirming both $P_2(19)$ and $P_3(19)$.
+\end{example}
+
+\section{Formalization Architecture and Declaration Mapping}
+\label{sec:mapping}
+
+Table~\ref{tab:ff-map} maps every mathematical theorem in this paper to its exact Lean~4 declaration at commit \texttt{1eb90abd70ca}.
+
+\begin{table}[h]
+\centering
+\small
+\begin{tabular}{@{}lll@{}}
+\toprule
+Paper Result & Lean Module & Exact Declaration \\
+\midrule
+Theorem~\ref{thm:sextic} & \texttt{Fourfrontiers/SexticJacobian.lean} & \texttt{SexticJacobian.sextic\_fourfold\_hodge\_numbers} \\
+Theorem~\ref{thm:clemens} & \texttt{Fourfrontiers/BirationalTailBoundary.lean} & \texttt{ClemensConjecture.clemens\_iff\_birational\_tail} \\
+Theorem~\ref{thm:primes} & \texttt{Fourfrontiers/BoundedPrimeCertificate.lean} & \texttt{P2Q.cert\_below\_100} \\
+Theorem~\ref{thm:pointcounts} & \texttt{Fourfrontiers/TorsionPointCounts.lean} & $\#E(\F_7) = 10$, $\#E(\F_{13}) = 19$ \\
+Theorem~\ref{thm:duplication} & \texttt{Fourfrontiers/Curve3936b1TrivialTorsion.lean} & \texttt{doubling\_x\_eq\_dupNum\_div\_dupDen} \\
+Theorem~\ref{thm:p0} & \texttt{Fourfrontiers/Curve3936b1TrivialTorsion.lean} & \texttt{Fourfrontiers.Curve3936b1.P0\_infinite\_order} \\
+Theorem~\ref{thm:master} & \texttt{FrontiersArchitecture.lean} & \texttt{FrontiersArchitecture.master\_frontier\_reduction} \\
+\bottomrule
+\end{tabular}
+\caption{Exact correspondence between paper results and kernel-checked Lean~4 declarations in \texttt{BenFrohman/four-frontiers-boundary-markers} at commit \texttt{1eb90abd70ca}.}
+\label{tab:ff-map}
+\end{table}
+
+\section{Reproducibility and Kernel Certificate}
+\label{sec:repro}
+
+\begin{itemize}
+  \item \textbf{Repository:} \url{https://github.com/BenFrohman/four-frontiers-boundary-markers}
+  \item \textbf{Commit SHA:} \texttt{1eb90abd70ca4ccc4c46c40e997f4f108738afa3}
+  \item \textbf{Lean Toolchain:} \texttt{leanprover/lean4:v4.22.0}
+  \item \textbf{Official CI Runs:} Kernel Certificate run \href{https://github.com/BenFrohman/four-frontiers-boundary-markers/actions/runs/52445670889}{\texttt{52445670889}}, Lean Header run \href{https://github.com/BenFrohman/four-frontiers-boundary-markers/actions/runs/52445670912}{\texttt{52445670912}}, and Layout and Headers run \href{https://github.com/BenFrohman/four-frontiers-boundary-markers/actions/runs/52445670936}{\texttt{52445670936}} (all \texttt{success}).
+\end{itemize}
+The official CI certificate verifies: \texttt{Build completed successfully}, \texttt{RESULT: 0 hits} from the \texttt{sorry}/\texttt{admit}/\texttt{axiom} scan, \texttt{AUDIT PASS: 87 theorems in 10 modules depend only on propext, Classical.choice, Quot.sound (or on no axioms)}, and \texttt{source modules: 11  replayed: 11 / PASS: every source module was replayed}. All 12 Lean source files and verbatim CI logs are archived in the secondary certificate PDF (\texttt{four-frontiers-boundary-markers-lean-certificate.pdf}).
+
+\section{Prior Work and Precedence}
+\label{sec:prior}
+
+This work builds on and consolidates the author's prior Lean~4 records across Hodge, Clemens, $p^2 q$, and elliptic-curve formalizations on Zenodo~\cite{frohman2026four_record,frohman2026p2q,frohman2026sextic,frohman2026dks}.
+
+\section{Limitations and Scope}
+\label{sec:limits}
+
+No open conjecture is claimed solved. The four typeclasses in \texttt{FrontiersArchitecture.lean}, the \texttt{BirationalTailCondition} for Clemens ($d \ge 12$), and the torsion-triviality hypothesis \texttt{torsion\_trivial} for curve \texttt{3936b1} remain explicitly open and uninhabited in the Lean kernel. The bounded prime certificate \texttt{P2Q.cert\_below\_100} certifies $p < 100$ rather than $p < 10^6$.
+
+\section*{Acknowledgments}
+Grok AI helped with scaffolding, LaTeX formatting, and verification scripting; it is not a co-author.
+
+\section*{License and Copyright}
+\copyright~2027 Benjamin Stanley Frohman. This paper is licensed under CC BY 4.0. The Lean~4 repository \texttt{BenFrohman/four-frontiers-boundary-markers} is licensed under Apache-2.0.
+
+\begin{thebibliography}{10}
+
+\bibitem{griffiths1969}
+P.~A.~Griffiths, \textquotedblleft On the periods of certain rational integrals: I, II,\textquotedblright\ \emph{Annals of Mathematics} \textbf{90} (1969), 460--541.
+
+\bibitem{voisin2002}
+C.~Voisin, \emph{Hodge Theory and Complex Algebraic Geometry, I \& II}, Cambridge University Press, 2002--2003.
+
+\bibitem{clemens1983}
+H.~Clemens, \textquotedblleft Homological equivalence, modulo algebraic equivalence, is not finitely generated,\textquotedblright\ \emph{Publ. Math. IH\'{E}S} \textbf{58} (1983), 19--38.
+
+\bibitem{cotterill2012}
+E.~Cotterill, \textquotedblleft Rational curves of degree 11 on a general quintic 3-fold,\textquotedblright\ \emph{Q. J. Math.} \textbf{63} (2012), 539--568.
+
+\bibitem{ballico2005}
+E.~Ballico and C.~Fontanari, \textquotedblleft On the normal bundle of smooth rational curves on a general quintic threefold,\textquotedblright\ \emph{J. Pure Appl. Algebra} \textbf{196} (2005), 119--125.
+
+\bibitem{silverman2009}
+J.~H.~Silverman, \emph{The Arithmetic of Elliptic Curves}, 2nd ed., GTM 106, Springer, 2009.
+
+\bibitem{frohman2026four_record}
+B.~S.~Frohman, \textquotedblleft Unconditional Lean~4 Records and Bounds for Open Frontiers in Hodge, Clemens, and Elliptic Curves,\textquotedblright\ Zenodo, 2026, \href{https://doi.org/10.5281/zenodo.24545484}{doi:10.5281/zenodo.24545484}.
+
+\bibitem{frohman2026p2q}
+B.~S.~Frohman, \textquotedblleft Conditional Closure under Schinzel's Hypothesis H for the Residual Cases of the $p^2 q$ Jump Problem,\textquotedblright\ Zenodo, 2026, \href{https://doi.org/10.5281/zenodo.25373396}{doi:10.5281/zenodo.25373396}.
+
+\bibitem{frohman2026sextic}
+B.~S.~Frohman, \textquotedblleft The Hodge Conjecture for a Delsarte Sextic Fourfold,\textquotedblright\ Zenodo, 2026, \href{https://doi.org/10.5281/zenodo.24119724}{doi:10.5281/zenodo.24119724}.
+
+\bibitem{frohman2026dks}
+B.~S.~Frohman, \textquotedblleft The Double Kerr--Schild Ansatz over an Arbitrary Field: A Kernel-Certified Lean~4 Formalization,\textquotedblright\ Zenodo, 2026, \href{https://doi.org/10.5281/zenodo.25865461}{doi:10.5281/zenodo.25865461}.
+
+\end{thebibliography}
+
+\end{document}
